@@ -45,7 +45,7 @@ a[uw] -> ɔ                          cautious
 ea -> i                             tea
 oa -> oʊ / _[C]                     coal
 o -> oʊ / _#                        hello
-ai -> ej / _[C]                     said
+ai -> ej / _[C]                     rain
 ou -> aʊ / _[C]                     thousand
 oo -> u                             look
 ee -> i                             see

@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from importlib import resources
 
-from .conversion import to_ipa
+from .conversion import to_ipa, to_ipa_tokens
 from . import eng_to_ipa_rules
 from .dict_parser import parse_dict
 from .dsl_parser import parse_rules
@@ -35,6 +35,12 @@ class Transcriber:
 
     def transcribe(self, text: str) -> str:
         return to_ipa(text, self._merged_vocabulary, self._long_keys, _RULES)
+
+    def transcribe_tokens(self, text: str) -> list[tuple[str, str]]:
+        """Список (токен, IPA) для по-токенной адаптации."""
+        return to_ipa_tokens(
+            text, self._merged_vocabulary, self._long_keys, _RULES
+        )
 
     def __repr__(self) -> str:
         return (

@@ -49,7 +49,7 @@ def _tokenize(text: str) -> list[str]:
     return _TOKEN_PATTERN.findall(text)
 
 
-def _is_word_token(token: str) -> bool:
+def is_word_token(token: str) -> bool:
     return bool(_WORD_PATTERN.match(token))
 
 
@@ -145,7 +145,7 @@ def _build_word_segments(
     word_segments: dict[str, list[Segment]] = {}
 
     for token in tokens:
-        if not _is_word_token(token):
+        if not is_word_token(token):
             continue
 
         word_lower = token.lower()
@@ -209,8 +209,8 @@ def _transcribe_suffix(
     rules_tuple: tuple[CompiledRule, ...],
 ) -> str:
     """Транскрибирует графемный суффикс с опорой на последние 4 графемы основы."""
-    full_ipa = rule_engine.transcribe(stem_tail + suffix, rules_tuple)
-    tail_ipa = rule_engine.transcribe(stem_tail, rules_tuple)
+    full_ipa = rule_engine.apply_rules(stem_tail + suffix, rules_tuple)
+    tail_ipa = rule_engine.apply_rules(stem_tail, rules_tuple)
     common_len = len(os.path.commonprefix([full_ipa, tail_ipa]))
     return full_ipa[common_len:]
 
@@ -235,7 +235,7 @@ def _bulk_transcribe(
                 prev_tail, seg_text.lower(), rules_tuple
             )
         else:
-            mapping[(seg_text, prev_tail)] = rule_engine.transcribe(
+            mapping[(seg_text, prev_tail)] = rule_engine.apply_rules(
                 seg_text, rules_tuple
             )
     return mapping
@@ -252,7 +252,7 @@ def _build_final_tokens(
     final_tokens: list[str] = []
 
     for token in tokens:
-        if not _is_word_token(token):
+        if not is_word_token(token):
             final_tokens.append(token)
             continue
 
@@ -310,6 +310,34 @@ def to_ipa(
     )
 
     return normalize("".join(final_tokens).strip())
+
+
+def to_ipa_tokens(
+    text: str,
+    custom_exceptions: dict[str, str],
+    long_keys: frozenset[str] | None,
+    transcription_rules: Sequence[CompiledRule],
+) -> list[tuple[str, str]]:
+    """Как to_ipa, но без склейки: список (токен, IPA).
+
+    Слова идут со своей транскрипцией; не-слова (пробелы, пунктуация) —
+    как есть, чтобы адаптация могла их сохранить при сборке результата.
+    """
+    if not text:
+        return []
+    text = smart_lower(text)
+    tokens = _tokenize(text)
+    if not tokens:
+        return []
+    if long_keys is None:
+        long_keys = frozenset(k for k in custom_exceptions if len(k) >= 4)
+    word_segments = _build_word_segments(tokens, custom_exceptions, long_keys)
+    unknown_words = _collect_unknown_words(word_segments)
+    english_mapping = _bulk_transcribe(unknown_words, transcription_rules)
+    final_tokens = _build_final_tokens(
+        tokens, word_segments, custom_exceptions, english_mapping
+    )
+    return [(tok, normalize(ipa)) for tok, ipa in zip(tokens, final_tokens)]
 
 
 def clear_split_cache() -> None:
