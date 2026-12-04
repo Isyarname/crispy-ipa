@@ -8,7 +8,7 @@ Step = tuple[bool, tuple[str, ...]]
 CompiledRule = tuple[str, str, tuple[Step, ...], tuple[Step, ...]]
 
 
-def check_right(text: str, pos: int, steps: tuple[Step, ...]) -> bool:
+def _check_right(text: str, pos: int, steps: tuple[Step, ...]) -> bool:
     for i, (is_neg, variants) in enumerate(steps):
         if is_neg:
             if text.startswith(variants, pos):
@@ -18,7 +18,7 @@ def check_right(text: str, pos: int, steps: tuple[Step, ...]) -> bool:
                 return True
             max_skip = max(len(v) for v in variants)
             for skip in range(1, max_skip + 1):
-                if pos + skip <= len(text) and check_right(text, pos + skip, rest):
+                if pos + skip <= len(text) and _check_right(text, pos + skip, rest):
                     return True
             return False
         else:
@@ -29,7 +29,7 @@ def check_right(text: str, pos: int, steps: tuple[Step, ...]) -> bool:
     return True
 
 
-def check_left(text: str, pos: int, steps: tuple[Step, ...]) -> bool:
+def _check_left(text: str, pos: int, steps: tuple[Step, ...]) -> bool:
     for i in range(len(steps) - 1, -1, -1):
         is_neg, variants = steps[i]
         if is_neg:
@@ -40,7 +40,7 @@ def check_left(text: str, pos: int, steps: tuple[Step, ...]) -> bool:
                 return True
             max_skip = max(len(v) for v in variants)
             for skip in range(1, max_skip + 1):
-                if pos - skip >= 0 and check_left(text, pos - skip, rest):
+                if pos - skip >= 0 and _check_left(text, pos - skip, rest):
                     return True
             return False
         else:
@@ -63,7 +63,9 @@ def _index_rules(
     return {ch: tuple(r_list) for ch, r_list in buckets.items()}
 
 
-def apply_rules(word: str, rules: tuple[CompiledRule, ...]) -> str:
+@functools.lru_cache(maxsize=10000)
+def _apply_rules_cached(word: str, rules: tuple[CompiledRule, ...]) -> str:
+    """Внутренняя реализация движка с LRU-кэшем."""
     if not word:
         return word
 
@@ -91,7 +93,7 @@ def apply_rules(word: str, rules: tuple[CompiledRule, ...]) -> str:
             end = index + pat_len
             is_free = (not occupied[index]) if pat_len == 1 else (not any(occupied[index:end]))
             if is_free:
-                if check_left(src, index, left_steps) and check_right(src, end, right_steps):
+                if _check_left(src, index, left_steps) and _check_right(src, end, right_steps):
                     edits.append((index, end, R))
                     if pat_len == 1:
                         occupied[index] = True
@@ -123,22 +125,13 @@ def apply_rules(word: str, rules: tuple[CompiledRule, ...]) -> str:
     return "".join(parts)
 
 
-@functools.lru_cache(maxsize=10000)
-def _transcribe_cached(text: str, rules_tuple: tuple[CompiledRule, ...]) -> str:
-    """Внутренняя функция с LRU-кэшем. Принимает хэшируемый кортеж правил."""
-    return apply_rules(text, rules_tuple)
-
-
-def transcribe(text: str, transcription_rules: Sequence[CompiledRule]) -> str:
-    """Применяет правила транскрипции к слову (с кэшированием результатов)."""
-    rules_tuple = (
-        transcription_rules
-        if isinstance(transcription_rules, tuple)
-        else tuple(transcription_rules)
-    )
-    return _transcribe_cached(text, rules_tuple)
+def apply_rules(word: str, rules: Sequence[CompiledRule]) -> str:
+    """Применяет фонологические правила к слову (с кэшированием результатов)."""
+    rules_tuple = rules if isinstance(rules, tuple) else tuple(rules)
+    return _apply_rules_cached(word, rules_tuple)
 
 
 def clear_cache() -> None:
-    """Очищает кэш транскрипции."""
-    _transcribe_cached.cache_clear()
+    """Очищает кэш применения правил и индексации."""
+    _apply_rules_cached.cache_clear()
+    _index_rules.cache_clear()
