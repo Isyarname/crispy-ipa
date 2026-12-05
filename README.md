@@ -19,6 +19,8 @@ pip install crispy-ipa
 
 ## Usage
 
+### Basic transcription
+
 ```python
 from crispy_ipa import Transcriber
 
@@ -28,4 +30,22 @@ t = Transcriber(custom_vocabulary={
 })
 print(t.transcribe("ChatGPT and nginx"))
 # ˈtʃætˈdʒiˈpiˈti ˈænd ˈɛndʒɪnˈɛks
+```
+
+### Token-by-token transcription
+
+Use `transcribe_tokens()` when you need to map original words to their IPA representations:
+
+```python
+from crispy_ipa import Transcriber, is_word_token
+
+t = Transcriber()
+tokens = t.transcribe_tokens("Hello, URL!")
+print(tokens)
+# [('Hello', 'həˈɫoʊ'), (', ', ', '), ('U', 'ˈju'), ('-', '-'), ('R', 'ˈɑɹ'), ('-', '-'), ('L', 'ˈɛɫ'), ('!', '!')]
+
+# Filter only word tokens
+words_only = [(tok, ipa) for tok, ipa in tokens if is_word_token(tok)]
+print(words_only)
+# [('Hello', 'həˈɫoʊ'), ('U', 'ˈju'), ('R', 'ˈɑɹ'), ('L', 'ˈɛɫ')]
 ```
