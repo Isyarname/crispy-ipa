@@ -41,6 +41,7 @@ test_*.py
 
 # Проектные файлы
 output_text.txt
+output_tokens.txt
 compiled_rules.json
 data/text.txt
 structure.txt
