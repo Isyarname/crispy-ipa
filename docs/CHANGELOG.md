@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org).
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-05
+
+### Added
+- `Transcriber.transcribe_tokens()` method for token-by-token transcription returning `(token, ipa)` pairs.
+- `is_word_token()` helper exposed in the public API to distinguish word tokens from whitespace and punctuation.
+
+### Fixed
+- Transcribe suffixes with preceding stem context in fallback rules.
+
 ## [0.2.1] - 2026-11-27
 
 ### Fixed
